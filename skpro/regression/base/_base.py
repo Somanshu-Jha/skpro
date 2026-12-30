@@ -341,6 +341,11 @@ class BaseProbaRegressor(BaseEstimator):
         pred_std = np.sqrt(pred_var)
         pred_mean = self.predict(X=X)
 
+        if np.ndim(pred_mean) == 1:
+            pred_mean = np.asarray(pred_mean).reshape(-1, 1)
+        if np.ndim(pred_std) == 1:
+            pred_std = np.asarray(pred_std).reshape(-1, 1)
+
         from skpro.distributions.normal import Normal
 
         if hasattr(X, "index"):

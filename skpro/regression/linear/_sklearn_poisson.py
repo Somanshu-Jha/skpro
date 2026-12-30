@@ -2,6 +2,7 @@
 # copyright: skpro developers, BSD-3-Clause License (see LICENSE file)
 # based on sktime pipelines
 
+import numpy as np
 import pandas as pd
 
 from skpro.regression.base import BaseProbaRegressor
@@ -213,7 +214,9 @@ class PoissonRegressor(BaseProbaRegressor):
         from skpro.distributions.poisson import Poisson
 
         y_cols = self._y_cols
-        y_pred = self.predict(X).values
+        y_pred = np.asarray(self.predict(X))
+        if y_pred.ndim == 1:
+            y_pred = y_pred.reshape(-1, 1)
         y_pred_proba = Poisson(y_pred, index=X.index, columns=y_cols)
         return y_pred_proba
 

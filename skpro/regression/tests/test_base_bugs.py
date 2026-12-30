@@ -58,3 +58,42 @@ def test_predict_quantiles_from_interval_multivariate():
         for a in alpha:
             expected = mean + 10 * (j + 1) * (2 * a - 1)
             np.testing.assert_allclose(pred_q[(var, a)].values, expected)
+
+
+@pytest.mark.skipif(
+    not run_test_module_changed("skpro.regression"),
+    reason="run only if skpro.regression has been changed",
+)
+def test_default_predict_proba_series_shape():
+    """Default _predict_proba returns shape (n, 1) for 1D Series/numpy targets."""
+    from skpro.regression.base import BaseProbaRegressor
+
+    class _VarOnlyRegressor(BaseProbaRegressor):
+        """Minimal regressor using default _predict_proba."""
+
+        def _fit(self, X, y):
+            self.mean_ = float(y.iloc[:, 0].mean())
+            return self
+
+        def _predict(self, X):
+            vals = np.arange(len(X), dtype=float) + self.mean_
+            return pd.DataFrame(
+                vals, index=X.index, columns=self._y_metadata["feature_names"]
+            )
+
+        def _predict_var(self, X):
+            return pd.DataFrame(
+                np.ones(len(X), dtype=float),
+                index=X.index,
+                columns=self._y_metadata["feature_names"],
+            )
+
+    X = pd.DataFrame({"x": [0.0, 1.0, 2.0, 3.0]})
+    y_series = pd.Series([1.0, 2.0, 3.0, 4.0], name="target")
+    reg = _VarOnlyRegressor().fit(X, y_series)
+    dist = reg.predict_proba(X)
+
+    assert dist.shape == (len(X), 1)
+    assert list(dist.columns) == ["target"]
+    np.testing.assert_allclose(dist.mean().to_numpy().ravel(), np.arange(4) + 2.5)
+    assert reg.predict_interval(X).shape == (len(X), 2)
